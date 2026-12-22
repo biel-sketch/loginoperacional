@@ -386,6 +386,11 @@ img,canvas,svg{max-width:100%}
 @media(max-width:768px){.pm-kpis{grid-template-columns:repeat(2,1fr)}.pm-tbl th:first-child,.pm-tbl td:first-child{min-width:120px;max-width:120px}.pm{min-width:52px}.pm-nm{white-space:normal;font-size:12px;line-height:1.25}}
 .pc-b{background:rgba(34,211,238,.10);border-color:rgba(34,211,238,.4)}.pc-b .pc-n,.pc-b .pc-s,.pc-b .pc-c{color:#22d3ee}
 .pc-h{background:rgba(251,146,60,.10);border-color:rgba(251,146,60,.4)}.pc-h .pc-n,.pc-h .pc-s,.pc-h .pc-c{color:#fb923c}
+.pc-l{background:rgba(148,163,184,.10);border-color:rgba(148,163,184,.4)}.pc-l .pc-n,.pc-l .pc-s,.pc-l .pc-c{color:#94a3b8}
+.st-chip.st-l{background:rgba(148,163,184,.10);border-color:rgba(148,163,184,.4);color:#94a3b8}
+.prow.st-l{border-left-color:#94a3b8;background:linear-gradient(90deg,rgba(148,163,184,.10),transparent 60%)}
+.hist-chip-l{background:rgba(148,163,184,.10);border-color:rgba(148,163,184,.4);color:#94a3b8}
+.pr-seg button.on-L{background:rgba(148,163,184,.10);border-color:rgba(148,163,184,.4);color:#94a3b8}
 .st-chip.st-b{background:rgba(34,211,238,.10);border-color:rgba(34,211,238,.4);color:#22d3ee}
 .st-chip.st-h{background:rgba(251,146,60,.10);border-color:rgba(251,146,60,.4);color:#fb923c}
 .prow.st-b{border-left-color:#22d3ee;background:linear-gradient(90deg,rgba(34,211,238,.10),transparent 60%)}
@@ -395,7 +400,7 @@ img,canvas,svg{max-width:100%}
 .pr-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05);flex-wrap:wrap}
 .pr-row .n{font-size:13px;font-weight:600;color:var(--text);min-width:0;flex:1 1 140px}
 .pr-seg{display:flex;gap:4px;flex-wrap:wrap}
-.pr-seg button{padding:6px 9px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--text3);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit}
+.pr-seg button{padding:6px 7px;flex:1 1 auto;white-space:nowrap;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--text3);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit}
 .pr-seg button.on-P{background:var(--green-bg);border-color:var(--green-bd);color:var(--green)}
 .pr-seg button.on-A{background:var(--red-bg);border-color:var(--red-bd);color:var(--red)}
 .pr-seg button.on-B{background:rgba(34,211,238,.10);border-color:rgba(34,211,238,.4);color:#22d3ee}
@@ -699,6 +704,14 @@ img,canvas,svg{max-width:100%}
       <input type="text" id="modal-cargo" placeholder="Ex: Operador, Auxiliar..." autocomplete="off">
     </div>
     <div class="modal-field">
+      <label>Jornada <span style="font-weight:400;color:var(--text3)">(define a folga automática)</span></label>
+      <select id="modal-jornada">
+        <option value="">Não definida (sem folga auto)</option>
+        <option value="seg-sex">Seg a Sex (folga sáb/dom)</option>
+        <option value="ter-sab">Ter a Sáb (folga dom/seg)</option>
+      </select>
+    </div>
+    <div class="modal-field">
       <label>Atividade</label>
       <select id="modal-atividade">
         <option>Recuperação de Pallets</option>
@@ -772,6 +785,7 @@ img,canvas,svg{max-width:100%}
       <button class="btn btn-ghost" style="background:var(--purple-bg);border-color:var(--purple-bd);color:var(--purple)" onclick="feriasDoEdit()"><i class="ti ti-plane-departure" style="font-size:13px"></i> Férias</button>
       <button class="btn btn-ghost" style="background:rgba(34,211,238,.10);border-color:rgba(34,211,238,.4);color:#22d3ee" onclick="salvarEditPresenca('B')"><i class="ti ti-clock-pause" style="font-size:13px"></i> Banco de horas (folga)</button>
       <button class="btn btn-ghost" style="background:rgba(251,146,60,.10);border-color:rgba(251,146,60,.4);color:#fb923c" onclick="salvarEditPresenca('H')"><i class="ti ti-calendar-star" style="font-size:13px"></i> Feriado</button>
+      <button class="btn btn-ghost" style="background:rgba(148,163,184,.10);border-color:rgba(148,163,184,.4);color:#94a3b8" onclick="salvarEditPresenca('L')"><i class="ti ti-beach" style="font-size:13px"></i> Folga</button>
     </div>
     <div class="modal-btns">
       <button class="modal-btn-ghost" onclick="closeEditPresencaModal()">Cancelar</button>
@@ -1001,6 +1015,16 @@ let state={premiacao:{},premiacaoCfg:{},colaboradores:[],movimentos:{},presencas
 const ATIVIDADES=['Recuperação de Pallets','Produção de Insumos','Operação de Empilhadeira','Inspeção da Qualidade'];
 function produzPallets(c){return !c.atividade||c.atividade==='Recuperação de Pallets';}
 // Situação do colaborador no dia (presença do turno dele + afastamentos): define cor e se entra na produção
+// Jornada do colaborador: 'seg-sex' (folga sáb e dom) ou 'ter-sab' (folga dom e seg). Vazio = sem folga automática.
+const JORNADAS={'seg-sex':'Seg a Sex','ter-sab':'Ter a Sáb'};
+function folgaAuto(c,date){
+  const j=c&&c.jornada; if(!j||!date)return false;
+  if(typeof colabNoDia==='function'&&!colabNoDia(c,date))return false;
+  const dow=new Date(date+'T12:00').getDay();
+  if(j==='seg-sex')return dow===0||dow===6;
+  if(j==='ter-sab')return dow===0||dow===1;
+  return false;
+}
 function statusProdDia(c,date){
   const af=(state.afastamentos||[]).find(a=>a.nome===c.nome&&a.dataInicio<=date&&a.dataFim>=date);
   if(af)return{k:'atestado',lbl:af.tipo||'Atestado',fora:true};
@@ -1010,6 +1034,8 @@ function statusProdDia(c,date){
   if(st==='F')return{k:'f',lbl:'Férias',fora:true};
   if(st==='B')return{k:'b',lbl:'Banco de horas',fora:true};
   if(st==='H')return{k:'h',lbl:'Feriado',fora:true};
+  if(st==='L')return{k:'l',lbl:'Folga',fora:true};
+  if(!st&&folgaAuto(c,date))return{k:'l',lbl:'Folga',fora:true};
   if(st==='P')return{k:'p',lbl:'Presente',fora:false};
   return{k:'',lbl:'',fora:false};
 }
@@ -1399,14 +1425,14 @@ async function enviarWhatsApp(linhas){
 function verificarAusencia(){
   const todayD = today();
   const presDay = state.presencas[todayD] || {};
-  const quadro = colaboradoresAtivos().length;
+  const quadro = colaboradoresAtivos().filter(c=>statusProdDia(c,todayD).k!=='l').length;
   if(!quadro) return;
   let presentes=0, ausentes=0, ausentesNomes=[];
   ['A','B'].forEach(t=>{
     const p=presDay[t]; if(!p) return;
     Object.entries(p.presenca||{}).forEach(([nome,v])=>{
       if(v==='P') presentes++;
-      else if(v==='F'||v==='B'||v==='H'){ /* férias, banco de horas e feriado não contam como falta */ }
+      else if(v==='F'||v==='B'||v==='H'||v==='L'){ /* férias, banco de horas, feriado e folga não contam como falta */ }
       else{ ausentes++; ausentesNomes.push(nome.split(' ')[0]); }
     });
   });
@@ -1431,13 +1457,13 @@ async function enviarResumoPresenca(hora){
   marcarDisparado('presenca', hora);
   const todayD = today();
   const presDay = state.presencas[todayD] || {};
-  const quadro = colaboradoresAtivos().length;
+  const quadro = colaboradoresAtivos().filter(c=>statusProdDia(c,todayD).k!=='l').length;
   let presentes=0, ausentes=0, ausentesNomes=[];
   ['A','B'].forEach(t=>{
     const p=presDay[t]; if(!p) return;
     Object.entries(p.presenca||{}).forEach(([nome,v])=>{
       if(v==='P') presentes++;
-      else if(v==='F'||v==='B'||v==='H'){ /* férias, banco de horas e feriado não contam como falta */ }
+      else if(v==='F'||v==='B'||v==='H'||v==='L'){ /* férias, banco de horas, feriado e folga não contam como falta */ }
       else{ ausentes++; ausentesNomes.push(nome.split(' ')[0]); }
     });
   });
@@ -1926,7 +1952,7 @@ function renderDia(){
       if(afast)return'<div class="pc pc-atestado"><div class="pc-n">'+c.nome.split(' ')[0]+'</div><div class="pc-s"><i class="ti ti-file-certificate" style="font-size:10px;margin-right:2px"></i>'+afast.tipo+'</div></div>';
       const st=(p.presenca||{})[c.nome];
       if(!st)return'';
-      return'<div class="pc '+(st==='P'?'pc-p':st==='A'?'pc-a':st==='F'?'pc-f':st==='B'?'pc-b':st==='H'?'pc-h':'')+'"><div class="pc-n">'+c.nome.split(' ')[0]+'</div><div class="pc-s">'+(st==='P'?'Presente':st==='A'?'Ausente':st==='F'?'Férias':st==='B'?'Banco de horas':st==='H'?'Feriado':'')+'</div></div>';
+      return'<div class="pc '+(st==='P'?'pc-p':st==='A'?'pc-a':st==='F'?'pc-f':st==='B'?'pc-b':st==='H'?'pc-h':st==='L'?'pc-l':'')+'"><div class="pc-n">'+c.nome.split(' ')[0]+'</div><div class="pc-s">'+(st==='P'?'Presente':st==='A'?'Ausente':st==='F'?'Férias':st==='B'?'Banco de horas':st==='H'?'Feriado':st==='L'?'Folga':'')+'</div></div>';
     }).join('');
     return'<div style="margin-bottom:14px"><div style="font-size:11px;font-weight:700;color:var(--cyan);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px">Turno '+t+' · '+(t==='A'?'06h00–14h20':t==='B'?'14h00–22h20':'22h00–06h20')+'</div><div class="pres-grid">'+cells+'</div></div>';
   }).join('');
@@ -2167,9 +2193,9 @@ function renderPresGrid(){
     if(afast){
       return'<div class="pc pc-atestado" onclick="event.stopPropagation();showToast(\''+c.nome.split(' ')[0].replace(/'/g,"\\'")+' está de '+afast.tipo.replace(/'/g,"\\'")+' até '+dateBR(afast.dataFim)+' — não é possível lançar presença.\',\'warn\')"><div class="pc-n">'+c.nome.split(' ').slice(0,2).join(' ')+'</div>'+(c.cargo?'<div class="pc-c">'+c.cargo+'</div>':'')+'<div class="pc-s"><i class="ti ti-file-certificate" style="font-size:11px;margin-right:3px"></i>'+afast.tipo+'</div></div>';
     }
-    const st=presSaved[c.nome]||'';
-    const cls=st==='P'?' pc-p':st==='A'?' pc-a':st==='F'?' pc-f':st==='B'?' pc-b':st==='H'?' pc-h':'';
-    const lbl=st==='P'?'Presente':st==='A'?'Ausente':st==='F'?'Férias':st==='B'?'Banco de horas':st==='H'?'Feriado':'—';
+    const st=presSaved[c.nome]||(folgaAuto(c,todayD)?'L':'');
+    const cls=st==='P'?' pc-p':st==='A'?' pc-a':st==='F'?' pc-f':st==='B'?' pc-b':st==='H'?' pc-h':st==='L'?' pc-l':'';
+    const lbl=st==='P'?'Presente':st==='A'?'Ausente':st==='F'?'Férias':st==='B'?'Banco de horas':st==='H'?'Feriado':st==='L'?'Folga':'—';
     const feriasBtn=(!saved&&podeEditarPresenca())?'<div class="pc-ferias-btn" onclick="event.stopPropagation();abrirFeriasModal(selTurnoAtivo,\''+c.nome.replace(/'/g,"\\'")+'\',today())" title="Marcar férias"><i class="ti ti-plane-departure"></i></div>':'';
     return'<div class="pc'+cls+'" onclick="'+(saved?'unlockPres()':'togglePres(\''+c.nome+'\')')+'">'+feriasBtn+'<div class="pc-n">'+c.nome.split(' ').slice(0,2).join(' ')+'</div>'+(c.cargo?'<div class="pc-c">'+c.cargo+'</div>':'')+'<div class="pc-s">'+lbl+'</div></div>';
   }).join('');
@@ -2188,8 +2214,12 @@ function togglePres(nome){
   if(afast){showToast(nome.split(' ')[0]+' está de '+afast.tipo+' até '+dateBR(afast.dataFim)+' — não é possível lançar presença.','warn');return;}
   if(!state.presencas[todayD])state.presencas[todayD]={};
   if(!state.presencas[todayD][selTurnoAtivo])state.presencas[todayD][selTurnoAtivo]={presenca:{}};
-  const cur=state.presencas[todayD][selTurnoAtivo].presenca[nome]||'';
-  state.presencas[todayD][selTurnoAtivo].presenca[nome]=cur===''?'P':cur==='P'?'A':cur==='A'?'B':cur==='B'?'H':'';
+  const colabC=state.colaboradores.find(x=>x.nome===nome);
+  const salvoC=state.presencas[todayD][selTurnoAtivo].presenca[nome]||'';
+  const cur=salvoC||(folgaAuto(colabC,todayD)?'L':'');
+  const prox=cur===''?'P':cur==='P'?'A':cur==='A'?'B':cur==='B'?'H':cur==='H'?'L':(folgaAuto(colabC,todayD)?'P':'');
+  if(prox==='')delete state.presencas[todayD][selTurnoAtivo].presenca[nome];
+  else state.presencas[todayD][selTurnoAtivo].presenca[nome]=prox;
   if(cur==='F'&&state.presencas[todayD][selTurnoAtivo].feriasInfo)delete state.presencas[todayD][selTurnoAtivo].feriasInfo[nome];
   state.presencas[todayD][selTurnoAtivo].touchedAt=new Date().toISOString();
   renderPresGrid();
@@ -2198,6 +2228,7 @@ async function salvarPresenca(){
   const todayD=today();
   if(!state.presencas[todayD])state.presencas[todayD]={};
   if(!state.presencas[todayD][selTurnoAtivo])state.presencas[todayD][selTurnoAtivo]={presenca:{}};
+  colaboradoresAtivos().filter(c=>c.turno===selTurnoAtivo).forEach(c=>{ const pm=state.presencas[todayD][selTurnoAtivo].presenca; if(!pm[c.nome]&&folgaAuto(c,todayD)&&!afastamentoAtivoParaData(c.nome,todayD))pm[c.nome]='L'; });
   state.presencas[todayD][selTurnoAtivo].savedAt=state.presencas[todayD][selTurnoAtivo].touchedAt=new Date().toISOString();
   saveCache();const okPr=await pushToCloud();verificarAusencia();
   if(okPr)showToast('Presença do '+turnoInfo(selTurnoAtivo).label+' salva!','ok');else showToast('Presença guardada NESTE aparelho, mas ainda não chegou à nuvem. Confira a conexão: será reenviada sozinha.','err',8000);
@@ -2216,7 +2247,7 @@ function abrirEditPresenca(date,turno,nome){
   _editDate=date;_editTurno=turno;_editNome=nome;
   const pt=state.presencas[date]&&state.presencas[date][turno];
   const st=pt&&pt.presenca?pt.presenca[nome]||'':'';
-  const statusLbl=st==='A'?'Ausente':st==='F'?'Férias':st==='B'?'Banco de horas (folga)':st==='H'?'Feriado':st==='P'?'Presente':'Sem registro';
+  const statusLbl=st==='A'?'Ausente':st==='F'?'Férias':st==='B'?'Banco de horas (folga)':st==='H'?'Feriado':st==='L'?'Folga':st==='P'?'Presente':'Sem registro';
   document.getElementById('edit-pres-nome').textContent=nome;
   document.getElementById('edit-pres-info').textContent='Turno '+turno+' · '+dateBR(date)+' · Atual: '+statusLbl;
   document.getElementById('edit-pres-modal').style.display='flex';
@@ -2515,12 +2546,12 @@ function renderProdPessoas(){
   if(!colabs.length){listEl.innerHTML='<div class="empty" style="padding:16px 0"><i class="ti ti-users"></i><h3>Nenhum colaborador de Recuperação de Pallets nesse turno</h3></div>';return;}
   const pessoas=(dia&&dia.pessoas)||{};
   const nFora=colabs.filter(c=>statusProdDia(c,todayD).fora).length;
-  if(infoEl&&nFora)infoEl.innerHTML+=' <span style="color:var(--warn)">· '+nFora+' fora da produção hoje (falta/atestado/férias)</span>';
+  if(infoEl&&nFora)infoEl.innerHTML+=' <span style="color:var(--warn)">· '+nFora+' fora da produção hoje (falta/atestado/férias/folga)</span>';
   listEl.innerHTML=colabs.map(c=>{
     const reg=pessoas[c.nome]||{prod:0,motivo:'',motivoDesc:''};
     const st=statusProdDia(c,todayD);
     const fora=st.fora&&!(reg.prod>0);
-    const abaixo=!st.fora&&reg.prod<info.metaPorPessoa;
+    const abaixo=reg.prod<info.metaPorPessoa;
     const safeId=c.nome.replace(/[^a-zA-Z0-9]/g,'_');
     const nomeJs=c.nome.replace(/'/g,"\\'");
     const falta=info.metaPorPessoa-(reg.prod||0);
@@ -2626,7 +2657,7 @@ function renderRetroProdPessoas(){
       const reg=pessoas[c.nome]||{prod:0,motivo:''};
       const st=statusProdDia(c,date);
       if(st.fora&&!(reg.prod>0))return'<div class="prow fora st-'+st.k+'"><div class="prow-main"><div class="prow-nome"><div class="n">'+c.nome+exTag(c,date)+'</div><div class="prow-fora">Não entra na produção</div></div>'+stChip(st)+'</div></div>';
-      const abaixo=reg.prod<info.metaPorPessoa&&!st.fora;
+      const abaixo=reg.prod<info.metaPorPessoa;
       const nomeJs=c.nome.replace(/'/g,"\\'");
       return'<div class="prow'+(st.k?' st-'+st.k:'')+'" style="padding:8px 0 8px 10px">'+
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px">'+
@@ -2775,7 +2806,7 @@ function renderAbsenteismo(){
         var nome=e2[0],st=e2[1];
         if(!absMap[nome])absMap[nome]={faltas:[],presencas:0,ferias:0};
         if(st==='F'){absMap[nome].ferias++;return;}
-        if(st==='B'||st==='H')return;
+        if(st==='B'||st==='H'||st==='L')return;
         if(!diasMap[nome])diasMap[nome]=0;
         diasMap[nome]++;
         if(st==='A')absMap[nome].faltas.push(date);else absMap[nome].presencas++;
@@ -2842,7 +2873,7 @@ function renderEquipe(){
   var html='<div class="card"><div class="card-title"><i class="ti ti-id-badge"></i>Colaboradores ('+(equipeFiltroTurno?colabs.length+' de '+todos.length:todos.length)+')'+(isAdmin?'<button onclick="addColab()" style="margin-left:auto;background:var(--cyan-bg);border:1px solid var(--cyan-bd);border-radius:7px;padding:6px 12px;color:var(--cyan);font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:5px"><i class="ti ti-plus" style="font-size:13px"></i> Adicionar</button>':'')+'</div>';
   html+='<div class="vtoggle" style="margin-bottom:12px">'+[['','Todos',todos.length],['A','1º turno · Turno A',todos.filter(function(c){return c.turno==='A';}).length],['B','2º turno · Turno B',todos.filter(function(c){return c.turno==='B';}).length]].map(function(f){return '<button class="vtog'+(equipeFiltroTurno===f[0]?' active':'')+'" onclick="setEquipeFiltroTurno(\''+f[0]+'\')">'+f[1]+' ('+f[2]+')</button>';}).join('')+'</div>';
   if(!colabs.length){html+='<div class="empty" style="padding:24px 0"><i class="ti ti-users"></i><h3>Nenhum colaborador'+(equipeFiltroTurno?' neste turno':'')+'</h3></div>';}
-  else{colabs.forEach(function(c){var i=state.colaboradores.indexOf(c);html+='<div class="colab-item"><div class="colab-av">'+c.nome.slice(0,2).toUpperCase()+'</div><div style="flex:1;min-width:0"><div class="colab-name">'+c.nome+'</div><div class="colab-role">'+turnoInfo(c.turno).label+(c.cargo?' · '+c.cargo:'')+(c.atividade&&c.atividade!=='Recuperação de Pallets'?' · '+c.atividade:'')+'</div></div>'+(isAdmin?'<button onclick="editColab('+i+')" style="background:none;border:1px solid var(--border);border-radius:7px;padding:5px 10px;color:var(--text2);font-size:11px;cursor:pointer"><i class="ti ti-pencil" style="font-size:12px"></i></button>':'')+'</div>';});}
+  else{colabs.forEach(function(c){var i=state.colaboradores.indexOf(c);html+='<div class="colab-item"><div class="colab-av">'+c.nome.slice(0,2).toUpperCase()+'</div><div style="flex:1;min-width:0"><div class="colab-name">'+c.nome+'</div><div class="colab-role">'+turnoInfo(c.turno).label+(c.cargo?' · '+c.cargo:'')+(c.atividade&&c.atividade!=='Recuperação de Pallets'?' · '+c.atividade:'')+(c.jornada&&JORNADAS[c.jornada]?' · '+JORNADAS[c.jornada]:'')+'</div></div>'+(isAdmin?'<button onclick="editColab('+i+')" style="background:none;border:1px solid var(--border);border-radius:7px;padding:5px 10px;color:var(--text2);font-size:11px;cursor:pointer"><i class="ti ti-pencil" style="font-size:12px"></i></button>':'')+'</div>';});}
   html+='</div>';
   if(canDelete){
     var excluidos=state.colaboradores.filter(function(c){return c.ativo===false&&!c.renomeadoPara;});
@@ -2874,6 +2905,7 @@ function openColabModal(idx){
   if(dOpt)dOpt.style.display=(state.turnoExtra&&state.turnoExtra.ativo)?'block':'none';
   document.getElementById('modal-turno').value = isEdit ? c.turno : 'A';
   document.getElementById('modal-cargo').value = isEdit ? (c.cargo||'') : 'Operador';
+  document.getElementById('modal-jornada').value = isEdit ? (c.jornada||'') : '';
   document.getElementById('modal-atividade').value = isEdit ? (c.atividade||'Recuperação de Pallets') : 'Recuperação de Pallets';
   document.getElementById('modal-admissao').value = isEdit ? (c.dataAdmissao||'') : '';
   document.getElementById('modal-demissao').value = isEdit ? (c.dataDemissao||_ontemIso()) : _ontemIso();
@@ -2942,6 +2974,7 @@ async function saveColabModal(){
   const turno = document.getElementById('modal-turno').value;
   const cargo = document.getElementById('modal-cargo').value.trim() || 'Operador';
   const atividade = document.getElementById('modal-atividade').value || 'Recuperação de Pallets';
+  const jornada = document.getElementById('modal-jornada').value || '';
   if(!nome){ document.getElementById('modal-nome').style.borderColor='var(--red)'; return; }
   document.getElementById('modal-nome').style.borderColor='';
   const dataAdmissao = document.getElementById('modal-admissao').value || '';
@@ -2954,26 +2987,26 @@ async function saveColabModal(){
       migrarNomeColab(c.nome,nome);
       const antigo=Object.assign({},c,{ativo:false,renomeadoPara:nome,excluidoEm:agoraC,updTs:agoraC});
       state.colaboradores.push(antigo);
-      state.colaboradores[_modalEditIdx] = Object.assign({},c,{nome,turno,cargo,atividade,dataAdmissao,updTs:agoraC});
+      state.colaboradores[_modalEditIdx] = Object.assign({},c,{nome,turno,cargo,atividade,jornada,dataAdmissao,updTs:agoraC});
     } else {
-      state.colaboradores[_modalEditIdx] = Object.assign({},c,{nome,turno,cargo,atividade,dataAdmissao,updTs:agoraC});
+      state.colaboradores[_modalEditIdx] = Object.assign({},c,{nome,turno,cargo,atividade,jornada,dataAdmissao,updTs:agoraC});
     }
     showToast('Colaborador atualizado!','ok');
   } else {
     const ex=state.colaboradores.find(x=>x.nome===nome);
     if(ex&&ex.ativo!==false){ showToast('Já existe um colaborador ativo com esse nome.','warn'); return; }
     if(ex&&ex.renomeadoPara){   // nome antigo de quem foi renomeado: o histórico já foi para o nome novo, então o cadastro recomeça limpo
-      Object.assign(ex,{turno,cargo,atividade,ativo:true,dataAdmissao,updTs:agoraC});
+      Object.assign(ex,{turno,cargo,atividade,jornada,ativo:true,dataAdmissao,updTs:agoraC});
       delete ex.renomeadoPara; delete ex.excluidoEm; delete ex.excluidoPor; delete ex.dataDemissao;
       showToast('Colaborador adicionado!','ok');
     } else if(ex){
       // já foi excluído: reaproveita o cadastro (mantém todo o histórico dele) em vez de criar outro com o mesmo nome
       if(!confirm('"'+nome+'" já foi excluído antes. Reativar o cadastro dele (o histórico é mantido)?')) return;
-      Object.assign(ex,{turno,cargo,atividade,ativo:true,dataAdmissao:dataAdmissao||ex.dataAdmissao||'',updTs:agoraC});
+      Object.assign(ex,{turno,cargo,atividade,jornada,ativo:true,dataAdmissao:dataAdmissao||ex.dataAdmissao||'',updTs:agoraC});
       delete ex.excluidoEm; delete ex.excluidoPor; delete ex.dataDemissao;
       showToast('Colaborador reativado!','ok');
     } else {
-      state.colaboradores.push({nome,turno,cargo,atividade,wpp:'',dataAdmissao,updTs:agoraC});
+      state.colaboradores.push({nome,turno,cargo,atividade,jornada,wpp:'',dataAdmissao,updTs:agoraC});
       showToast('Colaborador adicionado!','ok');
     }
   }
@@ -3343,7 +3376,7 @@ function exportarAbsenteismo(){
         var nome=e2[0],st=e2[1];
         if(!absMap[nome])absMap[nome]={faltas:[],presencas:0,ferias:0};
         if(st==='F'){absMap[nome].ferias++;return;}
-        if(st==='B'||st==='H')return;
+        if(st==='B'||st==='H'||st==='L')return;
         if(!diasMap[nome])diasMap[nome]=0;
         diasMap[nome]++;
         if(st==='A')absMap[nome].faltas.push(date);else absMap[nome].presencas++;
@@ -3530,7 +3563,7 @@ function renderTV(){
   var tD=movs.reduce(function(s,m){return s+(m.desc||0);},0);
   var tBufDiaTV=tP-tE,tBuf=calcBufferGlobal(),pct=Math.min(100,Math.round(tP/metaDia()*100));
   var presP=0,presA=0,presQ=0;
-  ['A','B'].forEach(function(t){var p=presDay[t];if(!p)return;Object.values(p.presenca||{}).forEach(function(s){presQ++;if(s==='P')presP++;else if(s==='A')presA++;});});
+  ['A','B'].forEach(function(t){var p=presDay[t];if(!p)return;Object.values(p.presenca||{}).forEach(function(s){if(s==='L')return;presQ++;if(s==='P')presP++;else if(s==='A')presA++;});});
   var dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
   var hr=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   var bufColor=tBuf>=0?'var(--cyan)':'var(--red)';
@@ -3661,9 +3694,10 @@ function renderPresHist(){
         else if(st==='F'){cls='hist-chip-f';icon='ti-plane-departure';ferias++;}
         else if(st==='B'){cls='hist-chip-b';icon='ti-clock-pause';}
         else if(st==='H'){cls='hist-chip-h';icon='ti-calendar-star';}
+        else if(st==='L'){cls='hist-chip-l';icon='ti-beach';}
         else if(st==='P'){presentes++;}
         const info=(pt.feriasInfo&&pt.feriasInfo[nome])?pt.feriasInfo[nome]:null;
-        const tip=st==='F'&&info?'Férias · retorna em '+dateBR(info.retorno):st==='B'?'Banco de horas (folga)':st==='H'?'Feriado':(canEdit?'Clique para editar':'');
+        const tip=st==='F'&&info?'Férias · retorna em '+dateBR(info.retorno):st==='B'?'Banco de horas (folga)':st==='H'?'Feriado':st==='L'?'Folga':(canEdit?'Clique para editar':'');
         const clickAttr=canEdit?' onclick="abrirEditPresenca(\''+date+'\',\''+t+'\',\''+nome.replace(/'/g,"\\'")+'\')"':'';
         chips+='<span class="hist-chip '+cls+(canEdit?' editable':'')+'"'+clickAttr+' title="'+tip+'"><i class="ti '+icon+'" style="font-size:10px"></i> '+nomeCurto+'</span>';
       });
@@ -3751,7 +3785,7 @@ function premAuto(c,sem){
     const st=statusProdDia(c,d);
     const pt=state.presencas[d]&&state.presencas[d][c.turno];
     const stRaw=pt&&pt.presenca?pt.presenca[c.nome]:'';
-    if(st.k)temPres=true;
+    if(st.k&&st.k!=='l')temPres=true;
     if(st.k==='a')r.faltas++;
     if(st.k==='atestado')r.atest++;
     if(!st.fora){
@@ -3916,11 +3950,11 @@ function renderPresRetro(){
     const af=afastamentoAtivoParaData(c.nome,date);
     const nomeCurto=c.nome.split(' ').slice(0,2).join(' ');
     if(af)return'<div class="pr-row"><div class="n">'+nomeCurto+'</div><span class="pr-fixo" style="color:var(--warn);border-color:var(--warn-bd)">'+af.tipo+'</span></div>';
-    const st=atual[c.nome]||'';
+    const st=atual[c.nome]||(folgaAuto(c,date)?'L':'');
     if(st==='F')return'<div class="pr-row"><div class="n">'+nomeCurto+'</div><span class="pr-fixo" style="color:var(--purple);border-color:var(--purple-bd)">Férias</span></div>';
     _prBuf[c.nome]=st;
     return'<div class="pr-row"><div class="n">'+nomeCurto+'</div><div class="pr-seg" data-i="'+i+'">'+
-      [['P','Presente'],['A','Ausente'],['B','Banco de horas'],['H','Feriado']].map(o=>'<button type="button" class="'+(st===o[0]?'on-'+o[0]:'')+'" data-nome="'+c.nome.replace(/"/g,'&quot;')+'" data-st="'+o[0]+'" onclick="setPresRetro(this)">'+o[1]+'</button>').join('')+'</div></div>';
+      [['P','Presente'],['A','Ausente'],['B','Banco de horas'],['H','Feriado'],['L','Folga']].map(o=>'<button type="button" class="'+(st===o[0]?'on-'+o[0]:'')+'" data-nome="'+c.nome.replace(/"/g,'&quot;')+'" data-st="'+o[0]+'" onclick="setPresRetro(this)">'+o[1]+'</button>').join('')+'</div></div>';
   }).join('');
 }
 function setPresRetro(btn){
@@ -4087,7 +4121,7 @@ function fechDados(de,ate){
     (state.movimentos[cur]||[]).forEach(m=>{add((m.turno&&d.pt[m.turno])?d.pt[m.turno]:d.sem,m);add(d.t,m);d.n++;});
     tk.forEach(k=>{add(porT[k],d.pt[k]);
       const pr=state.presencas[cur]&&state.presencas[cur][k]&&state.presencas[cur][k].presenca;
-      if(pr&&Object.keys(pr).length){porT[k].dias++;Object.values(pr).forEach(st=>{if(st==='P')porT[k].p++;else if(st==='A')porT[k].a++;});}});
+      if(pr&&Object.values(pr).some(function(v){return v!=='L';})){porT[k].dias++;Object.values(pr).forEach(st=>{if(st==='P')porT[k].p++;else if(st==='A')porT[k].a++;});}});
     add(sem,d.sem);add(tot,d.t);
     d.metaDia=metaDiaDe(cur);d.pct=fPct(d.t.prod,d.metaDia);
     if(d.t.prod>0){diasTrab++;if(d.t.prod>=d.metaDia)bateu++;}

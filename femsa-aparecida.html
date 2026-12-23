@@ -1968,7 +1968,7 @@ function renderDia(){
     '<div class="kpi"><div class="kpi-lbl"><i class="ti ti-package" style="font-size:12px"></i> Produzidos</div><div class="kpi-val">'+tP+'</div><div class="kpi-sub">'+movs.length+' lançamento(s)</div></div>'+
     '<div class="kpi"><div class="kpi-lbl"><i class="ti ti-truck" style="font-size:12px"></i> Recebidos</div><div class="kpi-val">'+tR+'</div></div>'+
     '<div class="kpi"><div class="kpi-lbl"><i class="ti ti-send" style="font-size:12px"></i> Enviados</div><div class="kpi-val">'+tE+'</div></div>'+
-    '<div class="kpi"><div class="kpi-lbl"><i class="ti ti-trash" style="font-size:12px"></i> Descarte</div><div class="kpi-val'+(tD>0?' red':'')+'">'+tD+'</div>'+'</div>'+
+    '<div class="kpi"><div class="kpi-lbl"><i class="ti ti-trash" style="font-size:12px"></i> Descarte</div><div class="kpi-val'+(tD>0?' red':'')+'">'+tD+'</div>'+(tD>0?'<div class="kpi-sub red">'+Math.round(tD/(tP||1)*100)+'%</div>':'')+'</div>'+
     '<div class="kpi buf"><div class="kpi-lbl"><i class="ti ti-layers-difference" style="font-size:12px;color:var(--cyan)"></i> Estoque (Buffer)</div><div class="kpi-val '+(bPos?'blue':'red')+'">'+(bPos?'+':'')+tBuf+'</div><div class="kpi-sub blue">Acumulado histórico · dia: '+(tBufDia>=0?'+':'')+tBufDia+'</div></div>'+
     '</div>'+
     '<div class="card" style="padding:14px 18px;margin-bottom:12px">'+
@@ -2000,7 +2000,7 @@ function kpiRowResumo(m){
     '<div class="kpi"><div class="kpi-lbl"><i class="ti ti-package" style="font-size:12px"></i> Produzidos</div><div class="kpi-val">'+m.tP+'</div><div class="kpi-sub">'+m.n+' lançamento(s) · '+m.days+' dia(s)</div></div>'+
     '<div class="kpi"><div class="kpi-lbl"><i class="ti ti-truck" style="font-size:12px"></i> Recebidos</div><div class="kpi-val">'+m.tR+'</div></div>'+
     '<div class="kpi"><div class="kpi-lbl"><i class="ti ti-send" style="font-size:12px"></i> Enviados</div><div class="kpi-val">'+m.tE+'</div></div>'+
-    '<div class="kpi"><div class="kpi-lbl"><i class="ti ti-trash" style="font-size:12px"></i> Descarte</div><div class="kpi-val'+(m.tD>0?' red':'')+'">'+m.tD+'</div>'+'</div>'+
+    '<div class="kpi"><div class="kpi-lbl"><i class="ti ti-trash" style="font-size:12px"></i> Descarte</div><div class="kpi-val'+(m.tD>0?' red':'')+'">'+m.tD+'</div>'+(m.tD>0?'<div class="kpi-sub red">'+Math.round(m.tD/(m.tP||1)*100)+'%</div>':'')+'</div>'+
     '</div>';
 }
 function renderMesResumo(){

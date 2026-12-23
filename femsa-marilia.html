@@ -63,7 +63,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Inter'
 .sec::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--cyan);flex-shrink:0}
 .kpi{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px}
 .kpi.buf{background:var(--cyan-bg);border-color:var(--cyan-bd)}
-.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
 .kpi-lbl{font-size:10px;color:var(--text2);margin-bottom:8px;display:flex;align-items:center;gap:4px;text-transform:uppercase;letter-spacing:.1em;font-weight:600}
 .kpi-val{font-size:28px;font-weight:700;color:var(--text);line-height:1.1;letter-spacing:-.01em}
 .kpi-val.green{color:var(--green)}.kpi-val.red{color:var(--red)}.kpi-val.warn{color:var(--warn)}.kpi-val.blue{color:var(--cyan)}
@@ -1977,9 +1977,9 @@ function renderDia(){
     '<div class="sec">Pallets — totais acumulados</div>'+
     '<div class="kpi-grid">'+
     '<div class="kpi"><div class="kpi-lbl"><i class="ti ti-package" style="font-size:12px"></i> Produzidos</div><div class="kpi-val">'+tP+'</div><div class="kpi-sub">'+movs.length+' lançamento(s) · PBR1: '+_pbr1Dia(selDate)+' · PBR2: '+_pbrDia(selDate)+'</div></div>'+
-    
+    '<div class="kpi"><div class="kpi-lbl"><i class="ti ti-truck" style="font-size:12px"></i> Recebidos</div><div class="kpi-val">'+tR+'</div></div>'+
     '<div class="kpi"><div class="kpi-lbl"><i class="ti ti-send" style="font-size:12px"></i> Classificados</div><div class="kpi-val">'+tE+'</div></div>'+
-    '<div class="kpi"><div class="kpi-lbl"><i class="ti ti-trash" style="font-size:12px"></i> Descarte</div><div class="kpi-val'+(tD>0?' red':'')+'">'+tD+'</div>'+'</div>'+
+    '<div class="kpi"><div class="kpi-lbl"><i class="ti ti-trash" style="font-size:12px"></i> Descarte</div><div class="kpi-val'+(tD>0?' red':'')+'">'+tD+'</div>'+(tD>0?'<div class="kpi-sub red">'+Math.round(tD/(tP||1)*100)+'%</div>':'')+'</div>'+
     '<div class="kpi buf"><div class="kpi-lbl"><i class="ti ti-layers-difference" style="font-size:12px;color:var(--cyan)"></i> Estoque (Buffer)</div><div class="kpi-val '+(bPos?'blue':'red')+'">'+(bPos?'+':'')+tBuf+'</div><div class="kpi-sub blue">Informado manualmente · '+(tBufDia===null?'não informado neste dia':'neste dia: '+(tBufDia>=0?'+':'')+tBufDia)+'</div></div>'+
     '</div>'+
     '<div class="card" style="padding:14px 18px;margin-bottom:12px">'+
@@ -2007,9 +2007,9 @@ function sumPeriodoDatas(de,ate){
 function kpiRowResumo(m){
   return'<div class="kpi-grid" style="grid-template-columns:repeat(4,1fr)">'+
     '<div class="kpi"><div class="kpi-lbl"><i class="ti ti-package" style="font-size:12px"></i> Produzidos</div><div class="kpi-val">'+m.tP+'</div><div class="kpi-sub">'+m.n+' lançamento(s) · '+m.days+' dia(s) · PBR1: '+(m.tB1||0)+' · PBR2: '+(m.tB||0)+'</div></div>'+
-    
+    '<div class="kpi"><div class="kpi-lbl"><i class="ti ti-truck" style="font-size:12px"></i> Recebidos</div><div class="kpi-val">'+m.tR+'</div></div>'+
     '<div class="kpi"><div class="kpi-lbl"><i class="ti ti-send" style="font-size:12px"></i> Classificados</div><div class="kpi-val">'+m.tE+'</div></div>'+
-    '<div class="kpi"><div class="kpi-lbl"><i class="ti ti-trash" style="font-size:12px"></i> Descarte</div><div class="kpi-val'+(m.tD>0?' red':'')+'">'+m.tD+'</div>'+'</div>'+
+    '<div class="kpi"><div class="kpi-lbl"><i class="ti ti-trash" style="font-size:12px"></i> Descarte</div><div class="kpi-val'+(m.tD>0?' red':'')+'">'+m.tD+'</div>'+(m.tD>0?'<div class="kpi-sub red">'+Math.round(m.tD/(m.tP||1)*100)+'%</div>':'')+'</div>'+
     '</div>';
 }
 function renderMesResumo(){
